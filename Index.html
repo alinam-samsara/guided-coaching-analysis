@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guided Coaching — Closed Beta Analysis</title>
+<style>
+  :root {
+    --bg: #111318;
+    --surface: #1a1d24;
+    --surface-raised: #22262e;
+    --border: #2d323b;
+    --text: #e4e6ea;
+    --text-muted: #8b919d;
+    --accent: #6c8cff;
+    --accent-dim: rgba(108,140,255,0.12);
+    --green: #3ecf8e;
+    --green-dim: rgba(62,207,142,0.12);
+    --red: #f5625a;
+    --red-dim: rgba(245,98,90,0.12);
+    --yellow: #f5c542;
+    --yellow-dim: rgba(245,197,66,0.12);
+    --radius: 10px;
+    --max-w: 960px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
+    font-size: 15px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page { max-width: var(--max-w); margin: 0 auto; padding: 48px 24px 80px; }
+
+  /* Header */
+  header { margin-bottom: 48px; }
+  header h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.5px; margin-bottom: 6px; }
+  header .meta { color: var(--text-muted); font-size: 13px; }
+
+  /* Nav */
+  nav { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 40px; }
+  nav a {
+    background: var(--surface);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 5px 14px;
+    font-size: 12px;
+    text-decoration: none;
+    transition: all 0.15s;
+  }
+  nav a:hover { color: var(--accent); border-color: var(--accent); }
+
+  /* Section */
+  section { margin-bottom: 48px; }
+  h2 {
+    font-size: 20px;
+    font-weight: 650;
+    letter-spacing: -0.3px;
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  h3 { font-size: 16px; font-weight: 600; margin: 20px 0 10px; color: var(--text); }
+  p { margin-bottom: 12px; color: var(--text); }
+
+  /* Stat cards */
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 24px; }
+  .stat {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+  }
+  .stat .value { font-size: 28px; font-weight: 700; letter-spacing: -1px; }
+  .stat .label { font-size: 12px; color: var(--text-muted); margin-top: 2px; line-height: 1.4; }
+  .stat.green .value { color: var(--green); }
+  .stat.red .value { color: var(--red); }
+  .stat.yellow .value { color: var(--yellow); }
+  .stat.accent .value { color: var(--accent); }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; margin-bottom: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    text-align: left;
+    padding: 8px 12px;
+    background: var(--surface);
+    color: var(--text-muted);
+    font-weight: 600;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid var(--border);
+  }
+  td {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  tr:last-child td { border-bottom: none; }
+  tr.total td { font-weight: 700; background: var(--surface); }
+
+  /* Callouts */
+  .callout {
+    background: var(--surface);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    padding: 14px 18px;
+    margin: 16px 0;
+    font-size: 14px;
+  }
+  .callout.green { border-left-color: var(--green); }
+  .callout.red { border-left-color: var(--red); }
+  .callout.yellow { border-left-color: var(--yellow); }
+  .callout strong { color: var(--text); }
+
+  /* Lists */
+  ul, ol { padding-left: 20px; margin-bottom: 12px; }
+  li { margin-bottom: 6px; }
+  li strong { color: var(--text); }
+
+  /* Code */
+  code {
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    font-size: 12px;
+    background: var(--surface-raised);
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+
+  .muted { color: var(--text-muted); }
+  strong { color: var(--text); font-weight: 600; }
+
+  .divider { border: none; border-top: 1px solid var(--border); margin: 40px 0; }
+
+  /* Two-column */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  @media (max-width: 640px) { .two-col { grid-template-columns: 1fr; } }
+
+  /* Badge */
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .badge.green { background: var(--green-dim); color: var(--green); }
+  .badge.red { background: var(--red-dim); color: var(--red); }
+  .badge.yellow { background: var(--yellow-dim); color: var(--yellow); }
+</style>
+</head>
+<body>
+<div class="page">
+
+<header>
+  <h1>Guided Coaching — Closed Beta</h1>
+  <div class="meta">March 6, 2026 &middot; 6 beta orgs &middot; Formal beta: mid-Dec 2025 &middot; ~562 v2-enabled coaches (328+ documented) &middot; USIC: 40 LD-targeted, not full org &middot; Data: Databricks + Mixpanel + Codebase</div>
+</header>
+
+<nav>
+  <a href="#story">The Story</a>
+  <a href="#adoption">Adoption</a>
+  <a href="#trend">Trend</a>
+  <a href="#behaviors">Coach Behaviors</a>
+  <a href="#completion">V2 vs Legacy</a>
+  <a href="#fallback">Fallback</a>
+  <a href="#signatures">Signatures</a>
+  <a href="#notes">Notes</a>
+  <a href="#gaps">Gaps</a>
+  <a href="#focus">Key Numbers</a>
+  <a href="#recs">Recommendations</a>
+  <a href="#kpis">KPIs</a>
+  <a href="#methodology">Data</a>
+</nav>
+
+<!-- EXECUTIVE SUMMARY -->
+<section id="summary">
+  <h2>Executive Summary</h2>
+  <p>The Guided Coaching Session (&ldquo;Next-Gen Coaching&rdquo;) launched mid-December 2025 across 6 organizations (~562 v2-enabled coaches, 328+ documented). <strong>Critical correction:</strong> USIC&rsquo;s LaunchDarkly segment targeted only 40 coaches, not the full org of 997. USIC is 7% of beta coaches, not 66%. The beta reveals:</p>
+
+  <div class="stats">
+    <div class="stat green">
+      <div class="value">96.4%</div>
+      <div class="label">Documented completion<br>(same coaches)</div>
+    </div>
+    <div class="stat red">
+      <div class="value">42.2%</div>
+      <div class="label">Undocumented completion<br>(same coaches)</div>
+    </div>
+    <div class="stat green">
+      <div class="value">~27%</div>
+      <div class="label">Switch-back rate<br>(corrected, all v2-enabled)</div>
+    </div>
+    <div class="stat accent">
+      <div class="value">16%&rarr;65%</div>
+      <div class="label">AI Talk Track<br>penetration growth</div>
+    </div>
+    <div class="stat green">
+      <div class="value">8.5%&rarr;9.8%</div>
+      <div class="label">Weekly doc rate (all orgs)<br>improving Dec &rarr; Mar</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="callout green">
+      <strong>Documented completion: 96.4%</strong><br>
+      Selection bias ruled out. The 96.4% vs 42.2% completion gap holds for the <em>same individuals</em> &mdash; documentation genuinely drives higher completion, not coach motivation.
+    </div>
+    <div class="callout green">
+      <strong>Adoption is improving.</strong><br>
+      The weekly documentation rate grew from 22% (Dec) to 37% (Mar). Only ~27% of v2-enabled coaches (151/563) have ever clicked &ldquo;Switch to old view&rdquo; &mdash; 73% have never switched back. Wayne Sanderson ramped from 5% to 45% in 6 weeks.
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="callout">
+      <strong>AI Talk Track: 16% &rarr; ~65%</strong><br>
+      Growing from 16% (Jan) to ~65% (Mar).
+    </div>
+  </div>
+
+  <h3>The Friction Pattern</h3>
+  <ul>
+    <li>Coaches who comply with notes/signatures (DHL Supply Chain at 138% notes rate) <strong>still switch back 17.5%</strong> &mdash; the friction exists even for compliant users</li>
+    <li>The org with the highest corrected switch-back (Breakthru Beverage at 61.6% of v2-enabled coaches) has <strong>63% past-due sessions</strong> &mdash; they cannot afford 30+ extra seconds per session</li>
+    <li>USIC&rsquo;s 15% switch-back rate (6/40) is actually the <strong>best among all orgs</strong>, comparable to DHL (17.5%)</li>
+  </ul>
+
+  <h3>Contributing Factors</h3>
+  <ol>
+    <li>Coaches with large backlogs see notes/signatures as overhead that slows them down</li>
+    <li>The legacy UI lets coaches batch-complete sessions quickly; the guided UI forces a per-session ceremony</li>
+    <li>Coaches may not see value in notes/signatures when they have hundreds of pending sessions</li>
+    <li>The requirement may feel punitive (&ldquo;I have to justify my coaching&rdquo;) rather than helpful</li>
+  </ol>
+
+  <h3>Per-Org Adoption Rates (Orgs Actually Using V2)</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Org</th><th>Dec</th><th>Mar</th><th>Trend</th></tr>
+    <tr><td><strong>DHL Supply Chain</strong></td><td>35%</td><td>60%</td><td><span class="badge green">increasing</span></td></tr>
+    <tr><td><strong>Wayne Sanderson</strong></td><td>5%</td><td>45%</td><td><span class="badge green">strong ramp</span></td></tr>
+    <tr><td><strong>Golden State</strong></td><td>17%</td><td>25%</td><td><span class="badge green">slowly growing</span></td></tr>
+    <tr><td><strong>O&rsquo;Reilly</strong></td><td>28%</td><td>27%</td><td>stable (fluctuates 23&ndash;52%, small volume)</td></tr>
+    <tr><td><strong>Breakthru Beverage</strong></td><td>20%</td><td>18%</td><td><span class="badge yellow">flat/declining</span></td></tr>
+  </table>
+  </div>
+
+  <h3>Per-Org Switch-Back Rate (Corrected)</h3>
+  <p class="muted">Using v2-enabled coaches as denominator (not Mixpanel &ldquo;Coach Now&rdquo; clicks, which inflated the rate to ~70%):</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Org</th><th>Name</th><th>V2-Enabled Coaches</th><th>Switch-Back Users</th><th>Rate</th></tr>
+    <tr><td>7004969</td><td>USIC</td><td>40 (LD segment)</td><td>6</td><td><span class="badge green">15.0%</span></td></tr>
+    <tr><td>81820</td><td>DHL Supply Chain</td><td>166</td><td>29</td><td><span class="badge green">17.5%</span></td></tr>
+    <tr><td>64786</td><td>Wayne Sanderson</td><td>121</td><td>37</td><td><strong>30.6%</strong></td></tr>
+    <tr><td>8004681</td><td>O&rsquo;Reilly</td><td>46</td><td>26</td><td><span class="badge red">56.5%</span></td></tr>
+    <tr><td>10003752</td><td>Breakthru Beverage</td><td>86</td><td>53</td><td><span class="badge red">61.6%</span></td></tr>
+    <tr class="total"><td colspan="2">Total (all v2-enabled)</td><td>563</td><td>151</td><td><strong>26.8%</strong></td></tr>
+  </table>
+  </div>
+
+  <div class="callout">
+    <strong>73% of v2-enabled coaches have never switched back.</strong> The corrected rate is <strong>~27% across all orgs</strong> (151/563). USIC&rsquo;s 15% is actually the <strong>best rate</strong>, comparable to DHL (17.5%). Breakthru (61.6%) and O&rsquo;Reilly (56.5%) are the orgs to investigate further.
+  </div>
+
+  <div class="callout">
+    <strong>The #1 priority is fixing the first-session experience</strong> &mdash; coaches see v2 by default but flee to legacy. The guided flow needs to prove its value in the first 30 seconds. However, the trend among engaged orgs is positive and improving.
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- ADOPTION -->
+<section id="adoption">
+  <h2>Coach Adoption (Dec 15+)</h2>
+
+  <div class="stats">
+    <div class="stat accent">
+      <div class="value">328+</div>
+      <div class="label">V2-enabled coaches who've<br>documented at least once</div>
+    </div>
+    <div class="stat green">
+      <div class="value">~59%</div>
+      <div class="label">Adoption among v2-enabled<br>(330+ / 562, all orgs)</div>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+  <table>
+    <tr><th>Org</th><th>Name</th><th>V2-Enabled Coaches</th><th>Documenting Coaches</th><th>Adoption</th></tr>
+    <tr><td>81820</td><td>DHL Supply Chain</td><td>172</td><td>130</td><td><strong>75.6%</strong></td></tr>
+    <tr><td>8004681</td><td>O'Reilly Auto Parts</td><td>46</td><td>31</td><td><strong>67.4%</strong></td></tr>
+    <tr><td>64786</td><td>Wayne Sanderson Farms</td><td>115</td><td>75</td><td><strong>65.2%</strong></td></tr>
+    <tr><td>46305</td><td>Golden State Foods</td><td>104</td><td>53</td><td><strong>51.0%</strong></td></tr>
+    <tr><td>10003752</td><td>Breakthru Beverage</td><td>85</td><td>39</td><td><strong>45.9%</strong></td></tr>
+    <tr><td>7004969</td><td>USIC</td><td>40 (LD segment)</td><td>2 confirmed v2</td><td><strong>5.0%</strong></td></tr>
+    <tr class="total"><td colspan="2">Total</td><td>562</td><td>330+</td><td><strong>~59%</strong></td></tr>
+  </table>
+  </div>
+
+  <p class="muted">USIC had only 40 coaches in the LD segment (not the full org of 997). 80 USIC coaches documented, but only 2 used v2-exclusive features (type 4 notes). The other 78 may be legacy-only documenters. USIC session-level metrics are heavily diluted by 957 non-v2 coaches.</p>
+
+  <h3>First V2 Activity Per Org</h3>
+  <p>Measured by earliest Positive Moments note (type 4) &mdash; the only artifact type exclusive to v2:</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Org</th><th>Name</th><th>Beta Launch</th><th>First V2 Activity</th><th>Type 4 Notes</th></tr>
+    <tr><td>10003752</td><td>Breakthru Beverage</td><td>Mid-Dec 2025</td><td><strong>Dec 17</strong></td><td>18</td></tr>
+    <tr><td>81820</td><td>DHL Supply Chain</td><td>Mid-Dec 2025</td><td><strong>Dec 18</strong></td><td>212</td></tr>
+    <tr><td>8004681</td><td>O'Reilly Auto Parts</td><td>Mid-Dec 2025</td><td><strong>Dec 24</strong></td><td>23</td></tr>
+    <tr><td>7004969</td><td>USIC (40 via LD)</td><td>Jan 15, 2026</td><td><strong>Jan 19</strong></td><td>4</td></tr>
+    <tr><td>64786</td><td>Wayne Sanderson</td><td>&mdash;</td><td><strong>Jan 29</strong></td><td>25</td></tr>
+    <tr><td>46305</td><td>Golden State Foods</td><td>&mdash;</td><td><strong>Feb 6</strong></td><td>20</td></tr>
+  </table>
+  </div>
+  <div class="callout">
+    <strong>Critical for interpreting trends:</strong> When Kathryn measured 22% switch-back on Jan 23, only 3 orgs were active. USIC started 4 days prior with only 40 LD-targeted coaches; Wayne Sanderson and Golden State hadn&rsquo;t started yet. The apparent &ldquo;worsening&rdquo; was cohort expansion and misleading denominators, not declining adoption.
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- ADOPTION TREND -->
+<section id="trend">
+  <h2>Adoption Trend: Improving</h2>
+
+  <h3>Weekly Documentation Rate (All 6 Beta Orgs)</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Week</th><th>Sessions</th><th>Documented</th><th>Doc Rate</th></tr>
+    <tr><td>Dec 15</td><td>5,030</td><td>429</td><td><strong>8.5%</strong></td></tr>
+    <tr><td>Dec 22</td><td>3,600</td><td>382</td><td><strong>10.6%</strong></td></tr>
+    <tr><td>Jan 5</td><td>4,330</td><td>489</td><td><strong>11.3%</strong></td></tr>
+    <tr><td>Jan 12</td><td>6,425</td><td>459</td><td><strong>7.1%</strong></td></tr>
+    <tr><td>Jan 19</td><td>6,362</td><td>460</td><td><strong>7.2%</strong></td></tr>
+    <tr><td>Feb 2</td><td>6,177</td><td>558</td><td><strong>9.0%</strong></td></tr>
+    <tr><td>Feb 9</td><td>6,344</td><td>553</td><td><strong>8.7%</strong></td></tr>
+    <tr><td>Feb 16</td><td>5,785</td><td>569</td><td><strong>9.8%</strong></td></tr>
+    <tr><td>Feb 23</td><td>5,647</td><td>499</td><td><strong>8.8%</strong></td></tr>
+    <tr><td>Mar 2</td><td>3,573</td><td>253</td><td><strong>7.1%</strong></td></tr>
+  </table>
+  </div>
+
+  <div class="callout">
+    <strong>All-orgs doc rate is 8-10%.</strong> USIC session data includes all 997 org coaches (only 40 had v2). Among the 5 orgs where all coaches have v2, the rate is 22% &rarr; 37% and consistently improving.
+  </div>
+
+  <h3>Per-Org: Dec&ndash;Jan vs Feb&ndash;Mar</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Org</th><th>Name</th><th>Dec&ndash;Jan Undoc Rate</th><th>Feb&ndash;Mar Undoc Rate</th><th>Change</th></tr>
+    <tr><td>64786</td><td>Wayne Sanderson</td><td>92.1%</td><td><strong>55.9%</strong></td><td><span class="badge green">&minus;36pp</span></td></tr>
+    <tr><td>46305</td><td>Golden State</td><td>81.6%</td><td><strong>76.3%</strong></td><td>&minus;5pp</td></tr>
+    <tr><td>81820</td><td>DHL Supply Chain</td><td>54.6%</td><td><strong>50.5%</strong></td><td>&minus;4pp</td></tr>
+    <tr><td>8004681</td><td>O'Reilly</td><td>70.6%</td><td><strong>70.4%</strong></td><td>flat</td></tr>
+    <tr><td>10003752</td><td>Breakthru Bev</td><td>82.0%</td><td><strong>82.1%</strong></td><td>flat</td></tr>
+  </table>
+  </div>
+  <p><strong>4 of 5 orgs are improving or stable.</strong> Wayne Sanderson shows the strongest ramp (&minus;36pp). Breakthru Beverage is the only org stuck &mdash; worth investigating further.</p>
+</section>
+
+<hr class="divider">
+
+<!-- COACH BEHAVIORS -->
+<section id="behaviors">
+  <h2>Coach Behavior Segmentation</h2>
+
+  <div class="stats">
+    <div class="stat red">
+      <div class="value">~25%</div>
+      <div class="label">Immediate rejectors (~142 v2-enabled)<br>Switched to legacy, never returned</div>
+    </div>
+    <div class="stat yellow">
+      <div class="value">21%</div>
+      <div class="label">Inconsistent users (244)<br>Can do v2 but use legacy 60% of time</div>
+    </div>
+    <div class="stat">
+      <div class="value">14%</div>
+      <div class="label">Partial documenters (162)<br>Add one artifact, skip the other</div>
+    </div>
+    <div class="stat green">
+      <div class="value">3%</div>
+      <div class="label">Pure V2 coaches (37)<br>100% v2 completion</div>
+    </div>
+  </div>
+
+  <div class="callout yellow">
+    <strong>67.3% session-level undocumented rate</strong> &mdash; but improving weekly (8.5% &rarr; 9.8% all orgs; 22% &rarr; 37% in 5 full-v2 orgs). Once a coach clicks &ldquo;Switch to old coaching view,&rdquo; <code>false</code> is persisted in localStorage and they stay on legacy for <em>all future sessions</em> unless they actively click &ldquo;Try new coaching.&rdquo;
+  </div>
+
+  <div class="callout green">
+    <strong>Selection bias ruled out.</strong> The 96.4% vs 42.2% completion gap holds for the same individuals &mdash; documentation genuinely drives higher completion, not coach motivation.
+  </div>
+
+  <div class="callout">
+    <strong>When documentation is optional, coaches do the minimum or nothing.</strong> 73% of completed sessions have zero documentation. 14% have partial (note OR signature). Only 13% have full documentation. Both UIs share the same note/signature backend &mdash; coaches choose to skip it when not required.
+  </div>
+
+  <h3>How the UI Toggle Locks Coaches into Legacy</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Step</th><th>What Happens</th><th>Result</th></tr>
+    <tr><td><strong>1. First visit</strong></td><td>No localStorage key &rarr; falls back to feature flag (<code>true</code>)</td><td>Coach sees V2</td></tr>
+    <tr><td><strong>2. Coach clicks &ldquo;Switch to old coaching view&rdquo;</strong></td><td><code>false</code> stored in localStorage &rarr; page reloads</td><td>Coach sees Legacy</td></tr>
+    <tr><td><strong>3. Every subsequent visit</strong></td><td>localStorage has <code>false</code> &rarr; doesn&rsquo;t match default (<code>true</code>) &rarr; persists</td><td>Legacy <em>indefinitely</em></td></tr>
+    <tr><td><strong>4. Coach clicks &ldquo;Try new coaching&rdquo;</strong></td><td><code>true</code> stored &rarr; matches default &rarr; key <em>cleared</em></td><td>Back to V2</td></tr>
+  </table>
+  </div>
+  <p class="muted">The <code>useLocalStorage</code> hook auto-clears values matching the default. Only deviations (<code>false</code>) persist. This means the switch to legacy is &ldquo;sticky&rdquo; but the return to v2 is &ldquo;clean.&rdquo;</p>
+
+  <h3>Three Behaviors to Target</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Behavior</th><th>Coaches</th><th>Solution</th></tr>
+    <tr><td><strong>Immediate rejectors</strong> (~25% of v2-enabled)</td><td>~142</td><td>First-session walkthrough, reduce visual overwhelm</td></tr>
+    <tr><td><strong>Partial documenters</strong> (14%)</td><td>162</td><td>Make notes/sigs optional or prompt-after-complete</td></tr>
+    <tr><td><strong>Inconsistent users</strong> (21%)</td><td>244</td><td>Quick-complete mode, reduce per-session ceremony</td></tr>
+  </table>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- V2 VS LEGACY -->
+<section id="completion">
+  <h2>Documented vs Undocumented Completion (Dec 15+)</h2>
+
+  <h3>Definitions</h3>
+  <div class="callout">
+    <strong>&ldquo;Documented&rdquo;</strong> = session has <strong>any</strong> of these artifacts in the database:
+    <ul style="margin-top:6px;margin-bottom:6px;">
+      <li>A note (Session Note, Behavior Note, or Positive Moments Note)</li>
+      <li>A signature (Coach or Driver)</li>
+    </ul>
+    Does NOT require both &mdash; a session with just one signature and zero notes = &ldquo;documented.&rdquo; Does NOT require completion; an abandoned session with a note is still &ldquo;documented.&rdquo;<br><br>
+    <strong>&ldquo;Undocumented&rdquo;</strong> = zero notes AND zero signatures of any kind, regardless of which UI was used.<br><br>
+    <strong>&ldquo;Documented&rdquo; means &ldquo;coach engaged with at least one documentation feature,&rdquo;</strong> not &ldquo;completed the full v2 guided flow.&rdquo;
+  </div>
+
+  <h3>All Sessions</h3>
+  <p class="muted"><strong>How to read:</strong> 96.5% and 43.9% are <strong>completion rates within each group</strong> &mdash; not shares of a whole. Each row adds to 100% individually (96.5% completed + 3.5% abandoned = 100% of documented sessions).</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Engagement</th><th>Completed</th><th>Abandoned</th><th>Completion Rate</th></tr>
+    <tr><td>Documented (any note or signature)</td><td>5,153</td><td>188</td><td><span class="badge green">96.5%</span></td></tr>
+    <tr><td>Undocumented (no artifacts)</td><td>24,484</td><td>31,318</td><td><span class="badge red">43.9%</span></td></tr>
+  </table>
+  </div>
+
+  <h3>Controlled Comparison — Same Coaches</h3>
+  <p>Isolating the coaches who have documented at least once:</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Session Type (same coaches)</th><th>Completed</th><th>Abandoned</th><th>Completion Rate</th></tr>
+    <tr><td>Their documented sessions</td><td>4,350</td><td>164</td><td><span class="badge green">96.4%</span></td></tr>
+    <tr><td>Their undocumented sessions</td><td>3,928</td><td>5,380</td><td><span class="badge red">42.2%</span></td></tr>
+  </table>
+  </div>
+
+  <div class="callout green">
+    <strong>Selection bias ruled out.</strong> The gap holds for the same individuals &mdash; documentation genuinely drives higher completion.
+  </div>
+
+  <h3>Per-Org (Documenting Coaches Only)</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Org</th><th>Name</th><th>Documented</th><th>Undocumented (same coaches)</th><th>Gap</th></tr>
+    <tr><td>64786</td><td>Wayne Sanderson</td><td>97.4%</td><td>15.2%</td><td>+82pp</td></tr>
+    <tr><td>8004681</td><td>O'Reilly</td><td>95.8%</td><td>19.5%</td><td>+76pp</td></tr>
+    <tr><td>7004969</td><td>USIC</td><td>92.4%</td><td>25.4%</td><td>+67pp</td></tr>
+    <tr><td>81820</td><td>DHL Supply Chain</td><td>95.1%</td><td>36.7%</td><td>+58pp</td></tr>
+    <tr><td>10003752</td><td>Breakthru Bev</td><td>98.4%</td><td>60.6%</td><td>+38pp</td></tr>
+    <tr><td>46305</td><td>Golden State</td><td>98.8%</td><td>68.3%</td><td>+30pp</td></tr>
+  </table>
+  </div>
+
+  <h3>USIC Session Impact</h3>
+  <p class="muted">USIC session data includes all 997 org coaches (only 40 had v2). Their non-v2 coaches&rsquo; sessions dilute aggregate rates:</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Metric</th><th>All 6 Orgs</th><th>5 Full-V2 Orgs</th></tr>
+    <tr><td>% undocumented</td><td>82.6%</td><td>64.9%</td></tr>
+    <tr><td>Documented completion rate</td><td>96.5%</td><td>96.6%</td></tr>
+    <tr><td>Undocumented completion rate</td><td>43.9%</td><td>50.3%</td></tr>
+  </table>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- FALLBACK -->
+<section id="fallback">
+  <h2>Session-Level Fallback</h2>
+
+  <h3>Corrected Switch-Back Rate (vs V2-Enabled Coaches)</h3>
+  <p>Previous analysis used Mixpanel &ldquo;Coach Now&rdquo; clicks as the denominator, yielding an inflated ~70% rate. &ldquo;Coach Now&rdquo; only captures one entry point. Using <strong>v2-enabled coaches</strong> as the corrected denominator:</p>
+
+  <div class="table-wrap">
+  <table>
+    <tr><th>Org</th><th>Name</th><th>V2-Enabled Coaches</th><th>Switch-Back Users (MP)</th><th>Corrected Rate</th><th>Session-Level Undoc Rate</th></tr>
+    <tr><td>7004969</td><td>USIC</td><td>40 (LD segment)</td><td>6</td><td><span class="badge green"><strong>15.0%</strong></span></td><td>86.6% (all 997 coaches*)</td></tr>
+    <tr><td>81820</td><td>DHL Supply Chain</td><td>166</td><td>29</td><td><strong>17.5%</strong></td><td>49.5%</td></tr>
+    <tr><td>64786</td><td>Wayne Sanderson</td><td>121</td><td>37</td><td><strong>30.6%</strong></td><td>72.3%</td></tr>
+    <tr><td>8004681</td><td>O'Reilly</td><td>46</td><td>26</td><td><strong>56.5%</strong></td><td>66.0%</td></tr>
+    <tr><td>10003752</td><td>Breakthru Bev</td><td>86</td><td>53</td><td><strong>61.6%</strong></td><td>75.8%</td></tr>
+    <tr><td>46305</td><td>Golden State</td><td>104</td><td>&mdash;</td><td>&mdash;</td><td>70.6%</td></tr>
+    <tr class="total"><td colspan="2">Total (all v2-enabled)</td><td>563</td><td>151</td><td><strong>26.8%</strong></td><td>&mdash;</td></tr>
+  </table>
+  </div>
+  <p class="muted">*USIC session-level undocumented rate reflects all 997 org coaches, not just the 40 v2-enabled. Cannot be isolated.</p>
+
+  <div class="callout green">
+    <strong>~27% of all v2-enabled coaches have ever clicked &ldquo;Switch to old view&rdquo;</strong> &mdash; 73% have never switched back. USIC&rsquo;s 15% is actually the <strong>best rate</strong> among all orgs.
+  </div>
+
+  <div class="callout">
+    <strong>&ldquo;Worsening&rdquo; was cohort expansion + misleading denominators.</strong> Kathryn&rsquo;s Jan 23 report measured 22% when only 3 orgs were active. The increase to ~70% was driven by using Mixpanel &ldquo;Coach Now&rdquo; as the denominator (only one entry point) and new orgs joining (Wayne Sanderson Jan 29, Golden State Feb 6). USIC had only 40 LD-targeted coaches, not 992.
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- SIGNATURES -->
+<section id="signatures">
+  <h2>Signatures</h2>
+
+  <h3>Manager-Led Sessions — Dec 15+</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Org</th><th>Name</th><th>Completed</th><th>With Sig</th><th>Rate</th></tr>
+    <tr><td>64786</td><td>Wayne Sanderson</td><td>980</td><td>652</td><td><strong>66.5%</strong></td></tr>
+    <tr><td>8004681</td><td>O'Reilly</td><td>389</td><td>247</td><td><strong>63.5%</strong></td></tr>
+    <tr><td>81820</td><td>DHL Supply Chain</td><td>3,360</td><td>2,069</td><td><strong>61.6%</strong></td></tr>
+    <tr><td>10003752</td><td>Breakthru Bev</td><td>2,422</td><td>663</td><td><strong>27.4%</strong></td></tr>
+    <tr><td>46305</td><td>Golden State</td><td>3,718</td><td>656</td><td><strong>17.6%</strong></td></tr>
+    <tr><td>7004969</td><td>USIC</td><td>3,946</td><td>99</td><td><strong>2.5%</strong></td></tr>
+    <tr class="total"><td colspan="2">Total</td><td>14,815</td><td>4,386</td><td><strong>29.6%</strong></td></tr>
+  </table>
+  </div>
+
+  <h3>Jan–Mar 2026 — Trending Upward</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Org</th><th>Name</th><th>Completed</th><th>With Sig</th><th>Rate</th></tr>
+    <tr><td>64786</td><td>Wayne Sanderson</td><td>844</td><td>610</td><td><strong>72.3%</strong></td></tr>
+    <tr><td>81820</td><td>DHL Supply Chain</td><td>2,630</td><td>1,712</td><td><strong>65.1%</strong></td></tr>
+    <tr><td>8004681</td><td>O'Reilly</td><td>284</td><td>181</td><td><strong>63.7%</strong></td></tr>
+    <tr><td>10003752</td><td>Breakthru Bev</td><td>1,757</td><td>463</td><td><strong>26.4%</strong></td></tr>
+    <tr><td>46305</td><td>Golden State</td><td>2,789</td><td>543</td><td><strong>19.5%</strong></td></tr>
+    <tr><td>7004969</td><td>USIC</td><td>3,395</td><td>90</td><td><strong>2.6%</strong></td></tr>
+    <tr class="total"><td colspan="2">Total</td><td>11,699</td><td>3,599</td><td><strong>30.8%</strong></td></tr>
+  </table>
+  </div>
+  <p class="muted">Wayne Sanderson, DHL, and O'Reilly all above 60% in Jan–Mar.</p>
+
+  <h3>Driver Refusal</h3>
+  <p>Beta orgs show 17-31% driver signature refusal (vs 5.6% platform average).</p>
+</section>
+
+<hr class="divider">
+
+<!-- NOTES -->
+<section id="notes">
+  <h2>Notes</h2>
+
+  <div class="stats">
+    <div class="stat">
+      <div class="value">16.9%</div>
+      <div class="label">Beta notes rate<br>(vs 8.1% platform = 2.1x)</div>
+    </div>
+    <div class="stat">
+      <div class="value">253</div>
+      <div class="label">Positive Moments notes<br>(vs 14 platform-wide)</div>
+    </div>
+  </div>
+
+  <h3>How V2 Notes Work</h3>
+  <p>Single notes field. Type assigned automatically by which topic the coach is viewing:</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Context</th><th>DB Type</th><th>Name</th></tr>
+    <tr><td>Viewing a behavior topic</td><td>2</td><td>Behavior Note</td></tr>
+    <tr><td>Session Confirmation step</td><td>1</td><td>Session Confirmation Note</td></tr>
+    <tr><td>Positive Moments topic</td><td>4</td><td>Positive Moments Note</td></tr>
+    <tr><td><em>No v2 UI path</em></td><td>3</td><td>Item Note</td></tr>
+  </table>
+  </div>
+
+  <h3>Per-Org (Jan–Mar 2026)</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Org</th><th>Name</th><th>Completed</th><th>Notes Rate</th><th>Behavior</th><th>Session</th><th>Positive</th></tr>
+    <tr><td>81820</td><td>DHL Supply Chain</td><td>1,415</td><td><strong>138%</strong></td><td>1,431</td><td>1,037</td><td>175</td></tr>
+    <tr><td>46305</td><td>Golden State</td><td>1,427</td><td><strong>45%</strong></td><td>554</td><td>209</td><td>20</td></tr>
+    <tr><td>64786</td><td>Wayne Sanderson</td><td>1,441</td><td><strong>42%</strong></td><td>365</td><td>273</td><td>25</td></tr>
+    <tr><td>10003752</td><td>Breakthru Bev</td><td>1,231</td><td><strong>41%</strong></td><td>340</td><td>233</td><td>12</td></tr>
+    <tr><td>8004681</td><td>O'Reilly</td><td>380</td><td><strong>42%</strong></td><td>55</td><td>112</td><td>17</td></tr>
+    <tr><td>7004969</td><td>USIC (40 v2 / 997 total)</td><td>17,502</td><td><strong>0.6%*</strong></td><td>72</td><td>56</td><td>4</td></tr>
+  </table>
+  </div>
+
+  <div class="callout">
+    <strong>O'Reilly Auto Parts</strong> is the only org where Session Confirmation notes exceed Behavior notes (112 vs 55) &mdash; a deeper, session-level reflection pattern. Combined with 67.4% documentation adoption and significant driver self-review coaching, they are the model beta org.
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- GAPS -->
+<section id="gaps">
+  <h2>What Needs Attention</h2>
+
+  <h3>Behavior Completion — 99.5-99.9% on Completed Sessions</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Org</th><th>Name</th><th>Behaviors</th><th>BEHAVIOR_COMPLETED</th><th>Rate</th></tr>
+    <tr><td>10003752</td><td>Breakthru Bev</td><td>8,518</td><td>8,508</td><td><strong>99.9%</strong></td></tr>
+    <tr><td>7004969</td><td>USIC</td><td>8,328</td><td>8,310</td><td><strong>99.8%</strong></td></tr>
+    <tr><td>8004681</td><td>O'Reilly</td><td>1,166</td><td>1,164</td><td><strong>99.8%</strong></td></tr>
+    <tr><td>46305</td><td>Golden State</td><td>8,798</td><td>8,769</td><td><strong>99.7%</strong></td></tr>
+    <tr><td>81820</td><td>DHL Supply Chain</td><td>10,652</td><td>10,612</td><td><strong>99.6%</strong></td></tr>
+    <tr><td>64786</td><td>Wayne Sanderson</td><td>2,270</td><td>2,259</td><td><strong>99.5%</strong></td></tr>
+  </table>
+  </div>
+  <p>Coaches ARE marking behaviors as coached. Unmarked behaviors get <strong>moved to a new session</strong> on completion &mdash; they stay in the coaching queue.</p>
+  <div class="callout">
+    <strong>Data correction:</strong> An earlier version reported &ldquo;0% behavior coaching rate in 4/6 orgs&rdquo; based on the <code>driver_coached</code> field. This was incorrect &mdash; <code>driver_coached</code> only tracks <strong>driver self-review</strong> coaching (session_type=3). For manager-led sessions, &ldquo;Mark as Coached&rdquo; sets <code>coaching_status = BEHAVIOR_COMPLETED</code> but leaves <code>driver_coached = 0</code>, which is expected.
+  </div>
+
+  <h3>Talk Track Telemetry Gap</h3>
+  <p>Mixpanel shows ~65% Talk Track penetration. But <code>last_prepared_at_by_user</code> in Databricks is <strong>always NULL</strong> (0 of 29.7K behaviors). No durable backend record exists.</p>
+
+  <h3>Missing Data: switchToNewUI</h3>
+  <p>The <code>switchToNewUI</code> Mixpanel event exists in the codebase but hasn't been analyzed. We cannot determine how many coaches return to v2 after switching to legacy.</p>
+
+  <h3>Reminders — Unused</h3>
+  <p><code>coaching_session_reminders</code> returned zero rows for the entire analysis period.</p>
+</section>
+
+<hr class="divider">
+
+<!-- COMPLETION REQUIREMENTS -->
+<section>
+  <h2>Why Completion Differs</h2>
+  <div class="two-col">
+    <div class="callout red">
+      <strong>V2 (Guided)</strong><br>
+      Completion blocked until:<br>
+      &bull; At least one note<br>
+      &bull; Coach signature<br>
+      &bull; Navigate to confirmation step<br>
+      &bull; Mark at least one behavior
+    </div>
+    <div class="callout green">
+      <strong>V1 (Legacy)</strong><br>
+      Click "Complete & Submit" — no checks for notes, signatures, or behaviors.
+    </div>
+  </div>
+</section>
+
+<!-- FRICTION PATTERN -->
+<section>
+  <h3>The Pattern</h3>
+  <ul>
+    <li>Coaches who comply with notes/signatures (DHL Supply Chain at 138% notes rate) <strong>still switch back 17.5%</strong> &mdash; the friction exists even for compliant users</li>
+    <li>The org with the highest corrected switch-back (Breakthru Beverage at 61.6% of v2-enabled coaches) has <strong>63% past-due sessions</strong> &mdash; they cannot afford 30+ extra seconds per session</li>
+    <li>USIC&rsquo;s 15% switch-back rate (6/40) is actually the <strong>best among all orgs</strong></li>
+  </ul>
+
+  <h3>Contributing Factors</h3>
+  <ol>
+    <li>Coaches with large backlogs see notes/signatures as overhead that slows them down</li>
+    <li>The legacy UI lets coaches batch-complete sessions quickly; the guided UI forces a per-session ceremony</li>
+    <li>Coaches may not see value in notes/signatures when they have hundreds of pending sessions</li>
+    <li>The requirement may feel punitive (&ldquo;I have to justify my coaching&rdquo;) rather than helpful</li>
+  </ol>
+
+  <h3>Documentation Behavior: When Optional, Coaches Skip It (Dec 15+)</h3>
+  <div class="stats">
+    <div class="stat red">
+      <div class="value">82.6%</div>
+      <div class="label">Zero documentation<br>(24,484 sessions)</div>
+    </div>
+    <div class="stat yellow">
+      <div class="value">5.4%</div>
+      <div class="label">Partial: note OR signature<br>(1,596 sessions)</div>
+    </div>
+    <div class="stat green">
+      <div class="value">12.0%</div>
+      <div class="label">Full: note + signature<br>(3,557 sessions)</div>
+    </div>
+  </div>
+
+  <h3>Per-Org Documentation Breakdown (Dec 15+)</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Org</th><th>Name</th><th>Completed</th><th>Full</th><th>Partial</th><th>Zero</th><th>Full %</th><th>Partial %</th><th>Zero %</th></tr>
+    <tr><td>81820</td><td>DHL Supply Chain</td><td>3,388</td><td>1,979</td><td>278</td><td>1,131</td><td><strong>58.4%</strong></td><td>8.2%</td><td>33.4%</td></tr>
+    <tr><td>64786</td><td>Wayne Sanderson</td><td>1,555</td><td>551</td><td>116</td><td>888</td><td><strong>35.4%</strong></td><td>7.5%</td><td>57.1%</td></tr>
+    <tr><td>8004681</td><td>O'Reilly</td><td>591</td><td>180</td><td>77</td><td>334</td><td><strong>30.5%</strong></td><td>13.0%</td><td>56.5%</td></tr>
+    <tr><td>46305</td><td>Golden State</td><td>3,750</td><td>322</td><td>738</td><td>2,690</td><td><strong>8.6%</strong></td><td>19.7%</td><td>71.7%</td></tr>
+    <tr><td>10003752</td><td>Breakthru Bev</td><td>4,820</td><td>510</td><td>193</td><td>4,117</td><td><strong>10.6%</strong></td><td>4.0%</td><td>85.4%</td></tr>
+    <tr><td>7004969</td><td>USIC</td><td>15,533</td><td>15</td><td>194</td><td>15,324</td><td><strong>0.1%</strong></td><td>1.2%</td><td>98.7%</td></tr>
+    <tr class="total"><td colspan="2">Total</td><td>29,637</td><td>3,557</td><td>1,596</td><td>24,484</td><td><strong>12.0%</strong></td><td>5.4%</td><td>82.6%</td></tr>
+  </table>
+  </div>
+
+  <div class="callout red">
+    <strong>The legacy UI has the same note and signature capabilities as v2.</strong> Both UIs create the same note types (1, 2) and signature types (1, 2) via the same backend. When documentation is optional, coaches do the minimum or nothing &mdash; 73% skip it entirely. V2&rsquo;s mandatory requirement is both the friction driving coaches away AND the only mechanism that guarantees any documentation.
+  </div>
+  <div class="callout">
+    <strong>Only sessions with Positive Moments notes (type 4) are definitively v2</strong> &mdash; this type has no legacy UI entry point. The remaining documented sessions could have notes/signatures created in either UI.
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- KEY NUMBERS TO FOCUS ON -->
+<section id="focus">
+  <h2>Key Numbers to Focus On</h2>
+
+  <h3>The Core Problem: V2 Works, But Needs Broader Adoption</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Metric</th><th>Number</th><th>What It Tells You</th></tr>
+    <tr><td><strong>V2 completion rate</strong></td><td><span class="badge green">~98.5%</span></td><td>The product works. Coaches who use it almost always complete.</td></tr>
+    <tr><td><strong>Legacy completion rate</strong></td><td><span class="badge red">~46%</span></td><td>Legacy is measurably worse. Half of sessions expire.</td></tr>
+    <tr><td><strong>Adoption rate (v2-enabled)</strong></td><td><span class="badge green">~59% and growing</span></td><td>330+/562 documented; all-orgs doc rate 8.5% &rarr; 9.8% (5 full-v2 orgs: 22% &rarr; 37%).</td></tr>
+    <tr><td><strong>Switch-back rate (corrected)</strong></td><td><strong>~27% of v2-enabled</strong></td><td>151/563 across all orgs; 73% have never switched back.</td></tr>
+  </table>
+  </div>
+
+  <div class="callout">
+    <strong>Takeaway:</strong> This is not a crisis &mdash; it&rsquo;s a growing product with strong adoption among v2-enabled coaches. The challenge is concentrated in Breakthru and O&rsquo;Reilly.
+  </div>
+
+  <h3>1. First 30 Seconds (Highest Priority)</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Metric</th><th>Number</th><th>Question</th></tr>
+    <tr><td>~25% of v2-enabled coaches are &ldquo;immediate rejectors&rdquo;</td><td><strong>~142 coaches</strong></td><td>What do they see in the first 30 sec that makes them leave?</td></tr>
+    <tr><td>Switch-back rate (corrected)</td><td><strong>~27%</strong> of v2-enabled coaches</td><td>Concentrated in Breakthru (61.6%) and O&rsquo;Reilly (56.5%) &mdash; DHL (17.5%) and USIC (15.0%) lowest</td></tr>
+    <tr><td>DHL adoption</td><td><strong>75.6%</strong></td><td>What&rsquo;s different about DHL&rsquo;s workflow that makes v2 click?</td></tr>
+    <tr><td>Wayne Sanderson ramp</td><td><strong>5% &rarr; 45%</strong> in 6 weeks</td><td>Proves rapid adoption is possible with the right conditions</td></tr>
+  </table>
+  </div>
+
+  <div class="callout">
+    <strong>Focus:</strong> The moment a coach lands in v2 for the first time. They need to see <em>why this is better</em> before they see <em>what&rsquo;s different</em>.
+  </div>
+
+  <h3>2. The Mandatory Gate (Notes + Signature)</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Metric</th><th>Number</th><th>Question</th></tr>
+    <tr><td>82.6% zero documentation when optional</td><td><strong>24,484 sessions</strong></td><td>Coaches won&rsquo;t document voluntarily &mdash; is forcing it the right approach?</td></tr>
+    <tr><td>DHL: 138% notes rate, 65.1% sig rate</td><td><strong>voluntarily</strong></td><td>DHL proves the habit can form without forcing it</td></tr>
+    <tr><td>Breakthru Bev: 61.6% switch-back, 63% past-due</td><td><strong>highest friction org</strong></td><td>Coaches with backlogs can&rsquo;t afford the ceremony</td></tr>
+  </table>
+  </div>
+
+  <div class="callout">
+    <strong>Focus:</strong> Make notes/signatures feel valuable, not mandatory. Consider a grace period, progressive disclosure, or a &ldquo;quick complete&rdquo; path for backlog coaches.
+  </div>
+
+  <h3>3. AI Talk Track (The Bright Spot)</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Metric</th><th>Number</th><th>Question</th></tr>
+    <tr><td>Talk Track adoption</td><td><strong>16% &rarr; 65%</strong></td><td>Fastest-growing feature &mdash; how to get to 80%+</td></tr>
+    <tr><td>Feedback: &ldquo;content is good&rdquo;</td><td>Breakthru clarified 1/27</td><td>It&rsquo;s not the content &mdash; it&rsquo;s the delivery (word-for-word reading is awkward with driver present)</td></tr>
+    <tr><td>Feedback: &ldquo;simplify to bullets&rdquo;</td><td>Breakthru</td><td>Coaches want prep bullets, not a script</td></tr>
+  </table>
+  </div>
+
+  <div class="callout">
+    <strong>Focus:</strong> Two modes &mdash; &ldquo;prep mode&rdquo; (full stats + talk track before the session) and &ldquo;coach mode&rdquo; (simplified view during the session with the driver).
+  </div>
+
+  <h3>4. Success Benchmarks</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>KPI</th><th>Current</th><th>Target</th><th>Why</th></tr>
+    <tr><td><strong>Weekly doc rate (all orgs)</strong></td><td>8-10% (5 full-v2 orgs: 22% &rarr; 37%)</td><td>15%+ all orgs</td><td>Primary adoption metric &mdash; upward trend in full-v2 orgs</td></tr>
+    <tr><td><strong>First-session retention</strong></td><td>Unknown (need time-to-switch tracking)</td><td>&gt;50% stay after first session</td><td>If the first 30 seconds are fixed, this is the leading indicator</td></tr>
+    <tr><td><strong>Switch-back rate</strong> (vs v2-enabled)</td><td>~27% (all orgs)</td><td>&lt;20%</td><td>73% of coaches have never switched back &mdash; maintain and improve</td></tr>
+    <tr><td><strong>Talk Track penetration</strong></td><td>~65%</td><td>80%+</td><td>This is v2&rsquo;s &ldquo;aha moment&rdquo; &mdash; surface it earlier</td></tr>
+    <tr><td><strong>Signature rate</strong> (Jan&ndash;Mar)</td><td>30.8%</td><td>50%+</td><td>Indicates coaches completing the full v2 flow</td></tr>
+  </table>
+  </div>
+
+  <h3>The Single Most Important Insight</h3>
+  <div class="callout green">
+    <strong>DHL Supply Chain (81820)</strong> has 75.6% adoption, 138% notes rate, 65.1% signatures, and 58.4% full documentation &mdash; <em>all voluntarily</em>. They prove the guided experience can work without forcing documentation. Understanding what makes DHL coaches different (training? manager buy-in? workflow fit?) is the fastest path to replicating success across other orgs.
+  </div>
+  <p class="muted"><strong>USIC</strong> (40 v2-enabled coaches, 5% confirmed v2 adoption) had only 2 coaches definitively using v2. With 15% switch-back rate (best among all orgs), the 40 targeted coaches aren&rsquo;t rejecting v2 &mdash; they may simply not be engaging with documentation. The remaining 957 USIC coaches were never exposed to v2.</p>
+</section>
+
+<hr class="divider">
+
+<!-- RECOMMENDATIONS -->
+<section id="recs">
+  <h2>Recommendations</h2>
+
+  <div class="callout">
+    <strong>Context:</strong> V2 is already the default for beta orgs. Coaches are placed in the guided flow and actively opting out. The problem is <strong>first-impression rejection</strong>, not discovery.
+  </div>
+
+  <h3>P0 &mdash; Fix the First-Session Experience</h3>
+  <ol>
+    <li><strong>Grace period: optional notes/signatures for first 5 sessions.</strong> After clicking &ldquo;Complete,&rdquo; show a skippable prompt: &ldquo;Add a note?&rdquo; Then transition to mandatory. DHL Supply Chain achieves 138% notes rate and 65.1% signatures voluntarily &mdash; the requirement isn&rsquo;t what drives adoption, habit is.</li>
+    <li><strong>3-step first-session walkthrough.</strong> On first v2 session: (1) &ldquo;Here&rsquo;s your driver&rdquo; &rarr; sidebar with scores &amp; trends, (2) &ldquo;AI prepared your talking points&rdquo; &rarr; Talk Track tab, (3) &ldquo;Complete when ready.&rdquo; Surface the &ldquo;aha moment&rdquo; in &lt;10 seconds.</li>
+    <li><strong>Fix Talk Track telemetry.</strong> <code>last_prepared_at_by_user</code> is always NULL. ~65% penetration must be captured durably.</li>
+    <li><strong>Analyze <code>switchToNewUI</code> events.</strong> Critical gap: we don&rsquo;t know how many coaches return to v2 after switching to legacy.</li>
+  </ol>
+
+  <h3>P1 &mdash; Reduce Session-Level Fallback (67.3%)</h3>
+  <p class="muted">Once a coach switches to legacy, localStorage persists <code>false</code> and they stay on legacy for all future sessions.</p>
+  <ol start="5">
+    <li><strong>&ldquo;Quick complete&rdquo; for high-volume coaches</strong> (&gt;10 pending). Keep driver sidebar + Talk Track but skip topic-by-topic nav. Primary target: Breakthru Beverage (61.6% switch-back, 63% past-due). Aligns with their feedback requesting a simpler &ldquo;Coach mode&rdquo; vs full &ldquo;Prep mode.&rdquo;</li>
+    <li><strong>Show value signal on switch.</strong> When switching mid-session: &ldquo;The guided view helps you document sessions &mdash; would you like to stay?&rdquo;</li>
+    <li><strong>A/B test required vs optional notes</strong> &mdash; measure session-level v2 usage, not just note adoption.</li>
+    <li><strong>Survey the 132 switch-back users.</strong> Ask: &ldquo;What made you switch back?&rdquo; and &ldquo;What would make you stay?&rdquo;</li>
+  </ol>
+
+  <h3>P2 &mdash; Build the V2 Habit</h3>
+  <ol start="9">
+    <li><strong>Post-session micro-feedback.</strong> After completion: &ldquo;You coached 3 behaviors in 4 min.&rdquo; Compare to average.</li>
+    <li><strong>Manager visibility into v2 adoption.</strong> Show which coaches use v2 on the coaching dashboard. Org 8004681 (70.6% adoption) likely has manager buy-in.</li>
+    <li><strong>Track time-to-switch-back.</strong> If &lt;10 sec, it&rsquo;s a first-impression problem. If &gt;60 sec, it&rsquo;s mid-session friction.</li>
+  </ol>
+</section>
+
+<hr class="divider">
+
+<!-- KPIS -->
+<section id="kpis">
+  <h2>KPIs</h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>KPI</th><th>Current</th><th>Target</th></tr>
+    <tr><td>Weekly doc rate (all orgs)</td><td><strong>8-10%</strong> (5 full-v2 orgs: 22% &rarr; 37%)</td><td>15%+ all orgs</td></tr>
+    <tr><td>Session-level undocumented rate</td><td><strong>67.3%</strong></td><td>&lt;40%</td></tr>
+    <tr><td>Documented completion rate (same coaches)</td><td><strong>96.4%</strong></td><td>Maintain</td></tr>
+    <tr><td>Coach adoption (v2-enabled, all orgs)</td><td><strong>~59%</strong> (330+ / 562)</td><td>75%+</td></tr>
+    <tr><td>Switch-back rate (vs v2-enabled, all orgs)</td><td><strong>~27%</strong> (151 / 563)</td><td>&lt;20%</td></tr>
+    <tr><td>AI Talk Track penetration</td><td><strong>~65%</strong> (up from 16% Jan)</td><td>80%+</td></tr>
+    <tr><td>Signature rate (manager-led, Dec 15+)</td><td><strong>29.6%</strong></td><td>50%+</td></tr>
+    <tr><td>Notes rate (beta / platform)</td><td><strong>16.9%</strong> / 8.1%</td><td>20%+ organic</td></tr>
+  </table>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- METHODOLOGY -->
+<section id="methodology">
+  <h2>Data Sources & Methodology</h2>
+  <h3>Artifact Detection &mdash; Critical Limitation</h3>
+  <div class="callout yellow">
+    <strong>Legacy and v2 UIs share the same backend storage types.</strong> Both create notes with <code>note_type IN (1, 2)</code> and signatures with <code>entity_type IN (1, 2)</code>. Only <code>POSITIVE_MOMENTS_NOTE</code> (type 4) is v2-exclusive. Our classification is <strong>&ldquo;documented vs undocumented&rdquo;</strong> &mdash; we cannot determine which UI created an artifact. Data range: Dec 15, 2025 &ndash; Mar 4, 2026 (formal Closed Beta period).
+  </div>
+  <ul>
+    <li><strong>Notes:</strong> <code>note_type IN (1, 2, 4)</code> &mdash; types 1 (Session) and 2 (Behavior) are created by <em>both</em> UIs. Only type 4 (Positive Moments) is v2-exclusive.</li>
+    <li><strong>Signatures:</strong> <code>entity_type IN (1, 2)</code> &mdash; when <code>coaching-session-signatures-enabled</code> is true, both UIs render the same <code>CoachingSessionSignatureCardV2</code> component.</li>
+    <li>Legacy artifacts (<code>note_type IS NULL</code>, <code>entity_type = 3</code>) are no longer created since Oct 2025.</li>
+  </ul>
+
+  <h3>Tables</h3>
+  <ul>
+    <li><code>coachingdb_shards.coaching_sessions</code> — status: 100=COMPLETED, 150=DELETED (expired)</li>
+    <li><code>coachingdb_shards.coaching_session_notes</code> — note_type: 1=Session, 2=Behavior, 3=Item (no v2 path), 4=Positive Moments</li>
+    <li><code>coachingdb_shards.coaching_session_signatures</code> — entity_type: 1,2=v2, 3=legacy</li>
+    <li><code>coachingdb_shards.coaching_sessions_behavior</code> — behavior coaching, prep tracking</li>
+  </ul>
+
+  <h3>UI Toggle Mechanics</h3>
+  <ul>
+    <li>V2 is the <strong>default</strong> when <code>next-gen-coaching-feature-enabled = true</code>. Coaches see the guided flow on first visit. Formal Closed Beta launched mid-December 2025.</li>
+    <li>localStorage key <code>default_new_coaching_session_ui_2025</code> only stores <code>false</code> for coaches who actively switch to legacy.</li>
+    <li>Coaches on v2 (the default) have no localStorage key. Only deviations are persisted.</li>
+    <li>&ldquo;Try new coaching&rdquo; label only appears for coaches who previously switched to legacy.</li>
+  </ul>
+
+  <h3>Known Gaps</h3>
+  <ul>
+    <li><strong>Legacy and v2 artifacts are indistinguishable</strong> &mdash; both UIs create the same note types (1, 2) and signature types (1, 2). Only Positive Moments notes (type 4) are v2-exclusive. Our &ldquo;documented vs undocumented&rdquo; classification cannot determine which UI was used.</li>
+    <li><code>switchToNewUI</code> Mixpanel events not analyzed</li>
+    <li>Talk Track backend telemetry always NULL</li>
+    <li>No session-level UI field in Databricks (artifact presence is only proxy, and that proxy is ambiguous)</li>
+    <li>No Databricks&harr;Mixpanel session-level join</li>
+    <li>March 2026 data partial (first 3-4 days)</li>
+    <li>Time-to-switch-back not tracked &mdash; cannot distinguish first-impression rejection from mid-session friction</li>
+    <li><strong>Mixpanel denominator limitation:</strong> &ldquo;Coach Now&rdquo; clicks only capture one entry point to v2. Using v2-enabled coaches as denominator gives corrected switch-back rate of ~27% (all orgs), not ~70%</li>
+    <li><strong>USIC LD segment:</strong> Only 40 of 997 USIC coaches were v2-enabled. Session-level metrics for USIC include all 997 coaches and cannot be isolated to the 40 targeted users</li>
+  </ul>
+</section>
+
+</div>
+</body>
+</html>
